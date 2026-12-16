@@ -1,8 +1,8 @@
 {
   "server": "numetric-mcp",
-  "instructions": "NuMetric MCP — read-only access to a NuMetric.work account (POS/ERP/accounting).\n\nTENANCY: one connected account can hold SEVERAL businesses, and every data tool acts on the one currently ACTIVE. You never pass a businessId as a tool argument. Instead: call list_businesses to see the account's businesses, then select_business (by id or company name) to choose one; the choice sticks for the session and can be switched anytime. If no business is selected yet, data tools return NO_BUSINESS_SELECTED — pick one first. When the account has exactly one business it is auto-selected. Read numetric://business/profile for the active business (or the list, when none is selected). Note: read scopes are per-business, so switching businesses can change what you're permitted to read.\n\nREADS are safe and free to call. Many results carry a \"confidence\" field — \"Verified\" means the figure is cross-checked/live; \"Guarded\" means it may be stale or divergent, so report it as unconfirmed and do NOT assert it as fact. Notably: get_receivables cross-checks status-based vs due-date aging totals and returns Guarded when they diverge beyond tolerance; get_financial_statement is live-sourced and returns Verified for profit_loss, balance_sheet and trial_balance alike; get_kpis returns per-KPI confidence and inputs, and is genuinely mixed — read each KPI's own confidence rather than assuming the set. Tools you lack permission for return a SCOPE_REQUIRED error — your granted read scopes reflect your NuMetric permissions.\n\nTWO KINDS OF SUBSCRIPTION — never mix them: get_subscription is the business's OWN NuMetric plan (what it pays NuMetric for the software). list_customer_subscriptions is the subscription plans the business SELLS TO ITS CUSTOMERS and who subscribes to them. A question about subscribers, members, recurring customers or \"my plans\" from the merchant's side is list_customer_subscriptions; a question about the NuMetric package, limits or what is enabled on the account is get_subscription.\n\nSOURCE OF TRUTH: NuMetric's accounting engine is authoritative — it is the single source of truth for every figure these tools return (account balances, trial balance, P&L, balance sheet, cash flow, KPIs). Those figures are computed by NuMetric's ledger and handed to you ready-made: you never need to reconstruct accounting logic, and you must NOT re-derive totals from raw transactions or replace an engine figure with your own recomputation. Report the engine's numbers as its findings. You may think, analyse, and interpret on top of them — but your own accounting reasoning must not conflict with, contradict, or silently override those findings. If your calculation disagrees with an engine figure, treat the engine as correct and surface the discrepancy as a question, not a correction. (A \"Guarded\" figure is unconfirmed — flag it as such, but still do not overwrite it with your own math.)\n\nACCOUNTING SIGNS — read this before interpreting ANY signed figure. NuMetric uses two opposite conventions, and confusing them inverts \"we owe\" into \"we are owed\":\n(1) LEDGER-SIGNED (balance = debit − credit) — used by trial_balance, general_ledger, list_chart_of_accounts and get_net_movement. Assets/Expenses are POSITIVE when normal; Liabilities/Equity/Income are NEGATIVE when normal. A payable holding real unpaid bills is negative here; a POSITIVE payable is the abnormal case (an overpayment/advance).\n(2) PRESENTATION-MAGNITUDE (every line a positive magnitude, the section carries the meaning) — used by balance_sheet and profit_loss. This is why totalAssets ≈ totalLiabilities + totalEquity with all three positive.\nThe same payable is therefore NEGATIVE in the trial balance and POSITIVE on the balance sheet. That is presentation, not a contradiction — do not \"discover\" an inversion bug from it.\nNEVER infer owed-vs-prepaid from a bare sign. Tools that expose a party balance decode it for you: list_vendors returns direction (\"we_owe\" | \"they_owe\" | \"settled\") with non-negative amountWeOwe / amountTheyOwe, and account-level tools return magnitude + side + isNormalSide. Use those fields and report the decoded meaning; treat the raw signed `balance` as an internal detail. Every such payload also carries signConvention and notes — read them. Full reference: the numetric://accounting/conventions resource.\nAGED IS NOT TOTAL. get_payables and get_receivables each return TWO things: a total-owed summary (get_payables.outstanding / get_receivables.overdue, both with outstandingTotal) and aging buckets (scope:\"aged_only\") covering only what has crossed NuMetric's aging threshold. Aging is a SUBSET of outstanding, so an aging total BELOW the outstanding total — including 0 against a large Accounts Payable balance, meaning every bill is still current — is expected and healthy, not a discrepancy to report. For \"how much do we owe\" read outstanding.outstandingTotal; for \"how much is overdue\" read overdueOutstandingTotal or the buckets. NEVER report \"no payables\"/\"no receivables\" from an aging total alone. The subset check is done for you in outstanding.reconciliation.agedPayables, which degrades only if aged EXCEEDS outstanding — the one genuinely impossible result.\nIf figures genuinely disagree after accounting for that, do NOT pick whichever supports your reading and do not silently reconcile them: the Accounts Payable / Accounts Receivable account in get_financial_statement is authoritative, and the disagreement itself is a finding to surface to the user.\n\nThis server exposes read tools only. It cannot record payments, approve invoices, create/update documents, or delete anything — there are no write tools to call.\n\nDATA QUALITY: list_customers flags duplicate/guest-fragmented records; surface those caveats rather than treating counts as clean.",
+  "instructions": "NuMetric MCP — read-only access to a NuMetric.work account (POS/ERP/accounting).\n\nTENANCY: one connected account can hold SEVERAL businesses, and every data tool acts on the one currently ACTIVE. You never pass a businessId as a tool argument. Instead: call list_businesses to see the account's businesses, then select_business (by id or company name) to choose one; the choice sticks for the session and can be switched anytime. If no business is selected yet, data tools return NO_BUSINESS_SELECTED — pick one first. When the account has exactly one business it is auto-selected. Read numetric://business/profile for the active business (or the list, when none is selected). Note: read scopes are per-business, so switching businesses can change what you're permitted to read.\n\nREADS are safe and free to call. Many results carry a \"confidence\" field — \"Verified\" means the figure is cross-checked/live; \"Guarded\" means it may be stale or divergent, so report it as unconfirmed and do NOT assert it as fact. Notably: get_receivables reports the total owed to us from the books (books.receivablesTotal, the Accounts Receivable accounts) and returns Guarded when the invoice feed disagrees with it or when status-based vs due-date aging totals diverge; get_financial_statement is live-sourced and returns Verified for profit_loss, balance_sheet and trial_balance unless the books are out of balance (then Guarded with an imbalance amount); get_kpis returns per-KPI confidence and inputs, and is genuinely mixed — read each KPI's own confidence rather than assuming the set. Tools you lack permission for return a SCOPE_REQUIRED error — your granted read scopes reflect your NuMetric permissions.\n\nTWO KINDS OF SUBSCRIPTION — never mix them: get_subscription is the business's OWN NuMetric plan (what it pays NuMetric for the software). list_customer_subscriptions is the subscription plans the business SELLS TO ITS CUSTOMERS and who subscribes to them. A question about subscribers, members, recurring customers or \"my plans\" from the merchant's side is list_customer_subscriptions; a question about the NuMetric package, limits or what is enabled on the account is get_subscription.\n\nSOURCE OF TRUTH: NuMetric's accounting engine is authoritative — it is the single source of truth for every figure these tools return (account balances, trial balance, P&L, balance sheet, cash flow, KPIs). Those figures are computed by NuMetric's ledger and handed to you ready-made: you never need to reconstruct accounting logic, and you must NOT re-derive totals from raw transactions or replace an engine figure with your own recomputation. Report the engine's numbers as its findings. You may think, analyse, and interpret on top of them — but your own accounting reasoning must not conflict with, contradict, or silently override those findings. If your calculation disagrees with an engine figure, treat the engine as correct and surface the discrepancy as a question, not a correction. (A \"Guarded\" figure is unconfirmed — flag it as such, but still do not overwrite it with your own math.)\n\nACCOUNTING SIGNS — read this before interpreting ANY signed figure. NuMetric uses two opposite conventions, and confusing them inverts \"we owe\" into \"we are owed\":\n(1) LEDGER-SIGNED (balance = debit − credit) — used by trial_balance, general_ledger, list_chart_of_accounts and get_net_movement. Assets/Expenses are POSITIVE when normal; Liabilities/Equity/Income are NEGATIVE when normal. A payable holding real unpaid bills is negative here; a POSITIVE payable is the abnormal case (an overpayment/advance).\n(2) PRESENTATION-MAGNITUDE (every line a positive magnitude, the section carries the meaning) — used by balance_sheet and profit_loss. This is why totalAssets ≈ totalLiabilities + totalEquity with all three positive.\nThe same payable is therefore NEGATIVE in the trial balance and POSITIVE on the balance sheet. That is presentation, not a contradiction — do not \"discover\" an inversion bug from it.\nNEVER infer owed-vs-prepaid from a bare sign. Tools that expose a party balance decode it for you: list_vendors returns direction (\"we_owe\" | \"they_owe\" | \"settled\") with non-negative amountWeOwe / amountTheyOwe, and account-level tools return magnitude + side + isNormalSide. Use those fields and report the decoded meaning; treat the raw signed `balance` as an internal detail. Every such payload also carries signConvention and notes — read them. Full reference: the numetric://accounting/conventions resource.\nAGED IS NOT TOTAL. get_payables and get_receivables each return TWO things: a total-owed summary (get_payables.outstanding / get_receivables.overdue, both with outstandingTotal — for receivables the authoritative total is get_receivables.books.receivablesTotal) and aging buckets (scope:\"aged_only\") covering only what has crossed NuMetric's aging threshold. Aging is a SUBSET of outstanding, so an aging total BELOW the outstanding total — including 0 against a large Accounts Payable balance, meaning every bill is still current — is expected and healthy, not a discrepancy to report. For \"how much do we owe\" read outstanding.outstandingTotal; for \"how much is overdue\" read overdueOutstandingTotal only. The buckets are what has FALLEN DUE, today included (a bill due today is aged but not overdue), so use them for how long amounts have been due, never as the overdue figure. NEVER report \"no payables\"/\"no receivables\" from an aging total alone. The subset check is done for you in outstanding.reconciliation.agedPayables, which degrades only if aged EXCEEDS outstanding — the one genuinely impossible result.\nIf figures genuinely disagree after accounting for that, do NOT pick whichever supports your reading and do not silently reconcile them: the Accounts Payable / Accounts Receivable account in get_financial_statement is authoritative, and the disagreement itself is a finding to surface to the user.\n\nThis server exposes read tools only. It cannot record payments, approve invoices, create/update documents, or delete anything — there are no write tools to call.\n\nDATA QUALITY: list_customers flags duplicate/guest-fragmented records; surface those caveats rather than treating counts as clean.",
   "generatedFrom": "live tools/list (read-only build)",
-  "toolCount": 43,
+  "toolCount": 61,
   "tools": [
     {
       "name": "get_account_transactions_report",
@@ -20,6 +20,7 @@
             "description": "Inclusive period end, YYYY-MM-DD."
           },
           "periodType": {
+            "description": "Reporting-period grouping (default DAILY).",
             "type": "string",
             "enum": [
               "DAILY",
@@ -27,15 +28,13 @@
               "MONTHLY",
               "QUARTERLY",
               "YEARLY"
-            ],
-            "description": "Reporting-period grouping (default DAILY)."
+            ]
           }
         },
         "required": [
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -51,6 +50,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -153,6 +155,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -161,8 +166,226 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_aged_payables",
+      "title": "Aged payables (per vendor)",
+      "description": "Overdue vendor balances per vendor in 0-30 / 31-60 / 61-90 / 90+ days-past-due buckets as of endDate, with bucket totals, from NuMetric's aged payables report. Buckets count days past the DUE date, so bills not yet due are in no bucket and the total is the overdue amount, not everything owed (get_payables has the total). Confidence: Guarded (bill subledger; the ledger is the authority). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endDate": {
+            "description": "As-of date, YYYY-MM-DD. Default today.",
+            "type": "string"
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bucketTotals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_aged_receivables",
+      "title": "Aged receivables (per customer)",
+      "description": "Overdue customer balances per customer in 0-30 / 31-60 / 61-90 / 90+ days-past-due buckets as of endDate, with bucket totals, from NuMetric's aged receivables report. Buckets count days past the DUE date, so invoices not yet due are in no bucket and the total is the overdue amount, not everything owed. Drafts are excluded upstream; voided invoices are not. Confidence: Guarded (invoice subledger; get_receivables books figure and get_financial_statement are the authority for the total). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endDate": {
+            "description": "As-of date, YYYY-MM-DD. Default today.",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bucketTotals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -182,15 +405,14 @@
         "type": "object",
         "properties": {
           "assignedToUserId": {
-            "type": "string",
-            "description": "Filter to one custodian (the user an asset is assigned to)."
+            "description": "Filter to one custodian (the user an asset is assigned to).",
+            "type": "string"
           },
           "location": {
-            "type": "string",
-            "description": "Filter by asset location."
+            "description": "Filter by asset location.",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -206,6 +428,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -239,6 +464,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -279,6 +507,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -287,8 +518,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -308,31 +539,30 @@
         "type": "object",
         "properties": {
           "startDate": {
-            "type": "string",
-            "description": "Period start, YYYY-MM-DD (bounds period depreciation)."
+            "description": "Period start, YYYY-MM-DD (bounds period depreciation).",
+            "type": "string"
           },
           "endDate": {
-            "type": "string",
-            "description": "Period end / as-of date, YYYY-MM-DD (defaults to today)."
+            "description": "Period end / as-of date, YYYY-MM-DD (defaults to today).",
+            "type": "string"
           },
           "isAuto": {
-            "type": "boolean",
-            "description": "Limit to assets with automatic depreciation."
+            "description": "Limit to assets with automatic depreciation.",
+            "type": "boolean"
           },
           "assetAccountId": {
-            "type": "string",
-            "description": "Filter by the fixed-asset account id (from list_chart_of_accounts)."
+            "description": "Filter by the fixed-asset account id (from list_chart_of_accounts).",
+            "type": "string"
           },
           "assignedToUserId": {
-            "type": "string",
-            "description": "Filter by the user an asset is assigned to."
+            "description": "Filter by the user an asset is assigned to.",
+            "type": "string"
           },
           "location": {
-            "type": "string",
-            "description": "Filter by asset location."
+            "description": "Filter by asset location.",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -348,6 +578,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -359,6 +592,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -398,6 +634,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -409,6 +648,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -449,6 +691,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -457,8 +702,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -478,75 +723,77 @@
         "type": "object",
         "properties": {
           "page": {
+            "description": "1-based page number. Default 1.",
             "type": "integer",
             "minimum": 1,
-            "description": "1-based page number. Default 1."
+            "maximum": 9007199254740991
           },
           "limit": {
+            "description": "Rows per page, 1-200. Upstream default is 25.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200,
-            "description": "Rows per page, 1-200. Upstream default is 25."
+            "maximum": 200
           },
           "fromDate": {
-            "type": "string",
-            "description": "Transaction date lower bound, YYYY-MM-DD (inclusive)."
+            "description": "Transaction date lower bound, YYYY-MM-DD (inclusive).",
+            "type": "string"
           },
           "endDate": {
-            "type": "string",
-            "description": "Transaction date upper bound, YYYY-MM-DD (inclusive)."
+            "description": "Transaction date upper bound, YYYY-MM-DD (inclusive).",
+            "type": "string"
           },
           "createdFrom": {
-            "type": "string",
-            "description": "Entry (created) date lower bound, YYYY-MM-DD. Different from fromDate: a transaction dated March can be entered in July."
+            "description": "Entry (created) date lower bound, YYYY-MM-DD. Different from fromDate: a transaction dated March can be entered in July.",
+            "type": "string"
           },
           "createdTo": {
-            "type": "string",
-            "description": "Entry (created) date upper bound, YYYY-MM-DD."
+            "description": "Entry (created) date upper bound, YYYY-MM-DD.",
+            "type": "string"
           },
           "category": {
+            "description": "Transaction categories to include, e.g. [\"COGS\"]. Get valid values from includeFilterOptions.",
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "description": "Transaction categories to include, e.g. [\"COGS\"]. Get valid values from includeFilterOptions."
+            }
           },
           "type": {
+            "description": "Transaction types to include, e.g. [\"journal\"].",
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "description": "Transaction types to include, e.g. [\"journal\"]."
+            }
           },
           "reviewed": {
-            "type": "boolean",
-            "description": "true = only reviewed transactions, false = only unreviewed. Omit for both."
+            "description": "true = only reviewed transactions, false = only unreviewed. Omit for both.",
+            "type": "boolean"
           },
           "createdBy": {
-            "type": "string",
-            "description": "User id of the creator. Ids come from includeFilterOptions.createdByUsers."
+            "description": "User id of the creator. Ids come from includeFilterOptions.createdByUsers.",
+            "type": "string"
           },
           "changedBy": {
-            "type": "string",
-            "description": "User id of someone who EDITED the transaction after creation. Slower than the other filters on a large business."
+            "description": "User id of someone who EDITED the transaction after creation. Slower than the other filters on a large business.",
+            "type": "string"
           },
           "projectId": {
-            "type": "string",
-            "description": "Restrict to one project."
+            "description": "Restrict to one project.",
+            "type": "string"
           },
           "minAmount": {
-            "type": "number",
-            "description": "Minimum transaction amount."
+            "description": "Minimum transaction amount.",
+            "type": "number"
           },
           "maxAmount": {
-            "type": "number",
-            "description": "Maximum transaction amount."
+            "description": "Maximum transaction amount.",
+            "type": "number"
           },
           "search": {
-            "type": "string",
-            "description": "Text match over serial number, transaction number, document number and description."
+            "description": "Text match over serial number, transaction number, document number and description.",
+            "type": "string"
           },
           "sortBy": {
+            "description": "Sort field. Default createdAt.",
             "type": "string",
             "enum": [
               "createdAt",
@@ -555,23 +802,21 @@
               "serialNumber",
               "transactionNumber",
               "category"
-            ],
-            "description": "Sort field. Default createdAt."
+            ]
           },
           "sortOrder": {
+            "description": "Sort direction. Default desc.",
             "type": "string",
             "enum": [
               "asc",
               "desc"
-            ],
-            "description": "Sort direction. Default desc."
+            ]
           },
           "includeFilterOptions": {
-            "type": "boolean",
-            "description": "Also return the categories, types, actions and users available on this business."
+            "description": "Also return the categories, types, actions and users available on this business.",
+            "type": "boolean"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -592,6 +837,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -626,6 +874,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -634,8 +885,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -655,15 +906,14 @@
         "type": "object",
         "properties": {
           "billId": {
-            "type": "string",
-            "description": "The bill _id (preferred)."
+            "description": "The bill _id (preferred).",
+            "type": "string"
           },
           "billNumber": {
-            "type": "string",
-            "description": "Human bill number (resolved to an id)."
+            "description": "Human bill number (resolved to an id).",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -712,8 +962,241 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_budget",
+      "title": "Budget (NumPlus)",
+      "description": "The NumPlus budget: every budget year on file, and for one year the budgeted amount per account and month, with annual totals per account and per section. Plans only; use get_finance_dashboard for budget vs actual. Needs the NumPlus (budget) subscription. Confidence: Verified (amounts as entered). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "description": "Budget year. Default: the most recent year with a budget.",
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "budgets": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accounts": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalsBySection": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_cash_flow_dashboard",
+      "title": "NumPlus cash flow dashboard",
+      "description": "The NumPlus \"cash flow\" dashboard: net per month over a fiscal year, and the year total. CAUTION: NumPlus computes each month as income minus expenses (accrual profit), not cash moved; for cash use get_cash_position or get_financial_statement cash_flow. Needs the NumPlus subscription. Confidence: Guarded. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "description": "The year the fiscal year starts in, e.g. 2026. Default: this year.",
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "fiscalStartMonth": {
+            "description": "The month the fiscal year starts with, in English (e.g. \"January\"). Default January.",
+            "type": "string",
+            "enum": [
+              "January",
+              "February",
+              "March",
+              "April",
+              "May",
+              "June",
+              "July",
+              "August",
+              "September",
+              "October",
+              "November",
+              "December"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiscalYear": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -753,6 +1236,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -761,8 +1247,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -799,7 +1285,6 @@
           "endDate",
           "cashierEmail"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -815,6 +1300,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -878,6 +1366,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -886,8 +1377,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -924,7 +1415,6 @@
           "endDate",
           "cashierEmail"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -940,6 +1430,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -968,6 +1461,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1008,6 +1504,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1016,8 +1515,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1054,7 +1553,6 @@
           "endDate",
           "cashierEmail"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1070,6 +1568,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1139,6 +1640,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1147,8 +1651,155 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_customer_statement",
+      "title": "Customer statement",
+      "description": "A customer's statement of account for a period: opening balance, every debit and credit on their receivable account (invoices, payments, credit notes) with a running balance, and the closing balance (positive = the customer owes us). The customer must be in the active business's customer list (get ids from list_customers); any other id is refused. Confidence: Verified, or Guarded when NuMetric's running balance does not add up. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The customer id, from list_customers."
+          },
+          "fromDate": {
+            "type": "string",
+            "description": "Period start, YYYY-MM-DD."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Period end, YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "customerId",
+          "fromDate",
+          "endDate"
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openingBalance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalDebit": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalCredit": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "closingBalance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1163,7 +1814,7 @@
     {
       "name": "get_daily_transactions",
       "title": "Daily transactions report",
-      "description": "General-journal listing over a date range: one row per double-entry line — date, serial number, transaction number, description, category (Invoice/COGS/…), type, account, debit, credit — plus engine debit/credit totals and a balanced check. Rows sharing serialNumber belong to one transaction. NuMetric-computed (Verified). Read-only.",
+      "description": "General-journal listing over a date range: one row per double-entry line — date, serial number, transaction number, description, category (Invoice/COGS/…), type, account, debit, credit — plus debit/credit totals and a balanced check. Rows sharing serialNumber belong to one transaction. `balanced` is false (confidence Guarded) when debits ≠ credits OR any line is posted to no account — those lines are listed in `linesWithoutAccount` and leave the trial balance out by their amount. Expenses NuMetric stores outside the journal (debitTo/creditFrom), which its own report omits, are added from the transaction list and named in notes. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1180,7 +1831,6 @@
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1196,6 +1846,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1265,6 +1918,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1273,8 +1929,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1298,15 +1954,15 @@
             "description": "The document fileId to download (from list_documents)."
           },
           "maxBytes": {
+            "description": "Max file size to inline as base64 (default 5,000,000; capped at 25,000,000). Larger files return metadata only.",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "Max file size to inline as base64 (default 5,000,000; capped at 25,000,000). Larger files return metadata only."
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "fileId"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1372,8 +2028,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1397,15 +2053,15 @@
             "description": "The record id whose attached documents to bundle (referenceId from list_documents)."
           },
           "maxBytes": {
+            "description": "Max zip size to inline as base64 (default 5,000,000; capped at 25,000,000).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "Max zip size to inline as base64 (default 5,000,000; capped at 25,000,000)."
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "referenceId"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1471,8 +2127,144 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_finance_dashboard",
+      "title": "NumPlus finance dashboard (budget vs actual)",
+      "description": "Budget vs actual per income and expense account, month by month over a fiscal year, with last year's actuals, per-account variance (actual − budget), section totals and net profit. Needs the NumPlus subscription. Confidence: Guarded (NumPlus's own sums; get_financial_statement profit_loss is the authority). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "description": "The year the fiscal year starts in, e.g. 2026. Default: this year.",
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "fiscalStartMonth": {
+            "description": "The month the fiscal year starts with, in English (e.g. \"January\"). Default January.",
+            "type": "string",
+            "enum": [
+              "January",
+              "February",
+              "March",
+              "April",
+              "May",
+              "June",
+              "July",
+              "August",
+              "September",
+              "October",
+              "November",
+              "December"
+            ]
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiscalYear": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "income": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expenses": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1487,7 +2279,7 @@
     {
       "name": "get_financial_statement",
       "title": "Financial statement",
-      "description": "Accrual-basis financial statement: statement = \"profit_loss\" (account-based income/expense + net profit), \"balance_sheet\" (assets/liabilities/equity as of endDate), \"trial_balance\" (per-account debit/credit/balance), \"general_ledger\" (per-account transaction detail with running balance — requires accountId), or \"cash_flow\" (monthly net cash in/out + net change for the year of endDate). Each carries a Verified/Guarded confidence and a `signConvention`. SIGNS DIFFER BY STATEMENT: trial_balance and general_ledger are ledger-signed (debit − credit, so a normal liability/income account is NEGATIVE and trial_balance rows expose magnitude/side/isNormalSide), while balance_sheet and profit_loss are presentation-magnitude (every line positive, the section carries the meaning). The same payable is therefore negative in trial_balance and positive on balance_sheet — that is presentation, not a contradiction. This tool is the authority when a subledger or aging figure disagrees. Read-only.",
+      "description": "Accrual-basis financial statement: statement = \"profit_loss\" (account-based income/expense + net profit), \"balance_sheet\" (assets/liabilities/equity as of endDate), \"trial_balance\" (per-account debit/credit/balance), \"general_ledger\" (per-account transaction detail with running balance — requires accountId), or \"cash_flow\" (monthly net cash in/out + net change for the year of endDate). Each carries a Verified/Guarded confidence and a `signConvention`. SIGNS DIFFER BY STATEMENT: trial_balance and general_ledger are ledger-signed (debit − credit, so a normal liability/income account is NEGATIVE and trial_balance rows expose magnitude/side/isNormalSide), while balance_sheet and profit_loss are presentation-magnitude (every line positive, the section carries the meaning). The same payable is therefore negative in trial_balance and positive on balance_sheet — that is presentation, not a contradiction. This tool is the authority when a subledger or aging figure disagrees. When the books are out of balance, balance_sheet and trial_balance return confidence Guarded and an `imbalance` {amount, note} (balance_sheet: amount = assets − (liabilities + equity); trial_balance: the sum of ledger-signed balances) — usually a journal line posted to no account. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1511,12 +2303,12 @@
             "description": "Inclusive period end / as-of date, YYYY-MM-DD."
           },
           "projectId": {
-            "type": "string",
-            "description": "Optional project filter (profit_loss / balance_sheet)."
+            "description": "Optional project filter (profit_loss / balance_sheet).",
+            "type": "string"
           },
           "accountId": {
-            "type": "string",
-            "description": "Required for general_ledger: the account whose ledger to return (get ids from list_chart_of_accounts)."
+            "description": "Required for general_ledger: the account whose ledger to return (get ids from list_chart_of_accounts).",
+            "type": "string"
           }
         },
         "required": [
@@ -1524,7 +2316,6 @@
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1540,6 +2331,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1751,10 +2545,24 @@
               "string",
               "null"
             ]
+          },
+          "imbalance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1782,50 +2590,50 @@
             "description": "Inclusive period end, YYYY-MM-DD."
           },
           "orderFrom": {
-            "type": "string",
-            "description": "Filter by order source, e.g. \"POS-Order\"."
+            "description": "Filter by order source, e.g. \"POS-Order\".",
+            "type": "string"
           },
           "customerId": {
-            "type": "string",
-            "description": "Filter to one customer (id from list_customers)."
+            "description": "Filter to one customer (id from list_customers).",
+            "type": "string"
           },
           "projectId": {
-            "type": "string",
-            "description": "Filter to one project (id from list_projects)."
+            "description": "Filter to one project (id from list_projects).",
+            "type": "string"
           },
           "invoiceScope": {
+            "description": "Local vs export invoices.",
             "type": "string",
             "enum": [
               "local",
               "export"
-            ],
-            "description": "Local vs export invoices."
+            ]
           },
           "invoiceKind": {
+            "description": "Cash vs regular (credit) invoices.",
             "type": "string",
             "enum": [
               "cash",
               "regular"
-            ],
-            "description": "Cash vs regular (credit) invoices."
+            ]
           },
           "page": {
+            "description": "1-based page (omit for all).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "1-based page (omit for all)."
+            "maximum": 9007199254740991
           },
           "limit": {
+            "description": "Page size (max 200).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 200,
-            "description": "Page size (max 200)."
+            "maximum": 200
           }
         },
         "required": [
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -1841,6 +2649,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1852,6 +2663,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1892,6 +2706,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1926,6 +2743,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -1934,8 +2754,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1955,15 +2775,14 @@
         "type": "object",
         "properties": {
           "invoiceId": {
-            "type": "string",
-            "description": "The invoice _id (preferred)."
+            "description": "The invoice _id (preferred).",
+            "type": "string"
           },
           "invoiceNumber": {
-            "type": "string",
-            "description": "Human invoice number, e.g. \"INV2026-00006\" (resolved to an id)."
+            "description": "Human invoice number, e.g. \"INV2026-00006\" (resolved to an id).",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2018,8 +2837,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2034,7 +2853,7 @@
     {
       "name": "get_item_summary",
       "title": "Item summary (stock card)",
-      "description": "Per-item stock-movement ledger over a date range: each movement — date, transaction type (Sales Invoice/Purchase/…), signed quantity, running closing stock, price, reference number — plus the item name and ending stock. Requires itemId (from list_products). NuMetric-computed (Verified). Read-only.",
+      "description": "Per-item stock-movement ledger over a date range: each movement — date, transaction type (Sales Invoice/Purchase/…), signed quantity (negative = stock out; NuMetric stores every quantity unsigned, so the sign is derived from the running balance, with `direction` in/out), running closing stock, price, reference number — plus the item name and ending stock. Requires itemId (from list_products). Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2056,7 +2875,6 @@
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2084,6 +2902,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2141,6 +2962,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2149,8 +2973,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2165,7 +2989,7 @@
     {
       "name": "get_kpis",
       "title": "Financial KPIs",
-      "description": "First-class accounting KPIs for a period: cash runway, current ratio, DSO, DPO, revenue concentration, and unreviewed-transaction count. Each returns its value, raw inputs, and a \"confidence\" (Verified/Guarded) — hedge on any Guarded figure. Note: NuMetric tracks \"reviewed\" (not bank \"reconciled\") status. KPIs the caller lacks scope for return value:null with a note. Read-only.",
+      "description": "First-class accounting KPIs for a period: cash runway, current ratio, DSO, DPO, revenue concentration, and unreviewed-transaction count. Each returns its value, raw inputs, and a \"confidence\" (Verified/Guarded) — hedge on any Guarded figure. Runway burn is the fall in Cash and Bank account balances over the period (ledger, start vs end), not net loss; when start-of-period cash cannot be read, runway is null and Guarded — that is not a \"not burning\" finding. DSO uses the Accounts Receivable account balances at period end (the books), not the invoice feed. Note: NuMetric tracks \"reviewed\" (not bank \"reconciled\") status. KPIs the caller lacks scope for return value:null with a note. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2178,6 +3002,7 @@
             "description": "Inclusive period end, YYYY-MM-DD."
           },
           "kpis": {
+            "description": "Subset of KPIs to compute; omit for all.",
             "type": "array",
             "items": {
               "type": "string",
@@ -2189,15 +3014,13 @@
                 "revenue_concentration",
                 "unreviewed_count"
               ]
-            },
-            "description": "Subset of KPIs to compute; omit for all."
+            }
           }
         },
         "required": [
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2207,6 +3030,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2224,6 +3050,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2232,8 +3061,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2261,11 +3090,11 @@
             "description": "Inclusive period end, YYYY-MM-DD."
           },
           "projectIds": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "type": "string"
             },
-            "minItems": 1,
             "description": "One or more project ids to break the P&L down by (from list_projects)."
           }
         },
@@ -2274,7 +3103,6 @@
           "endDate",
           "projectIds"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2290,6 +3118,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2312,6 +3143,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2346,6 +3180,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2354,8 +3191,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2376,33 +3213,34 @@
         "properties": {
           "year": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Calendar year, e.g. 2026."
           },
           "granularity": {
+            "description": "Period size. Default monthly.",
             "type": "string",
             "enum": [
               "monthly",
               "quarterly"
-            ],
-            "description": "Period size. Default monthly."
+            ]
           },
           "projectId": {
-            "type": "string",
-            "description": "Restrict to one project."
+            "description": "Restrict to one project.",
+            "type": "string"
           },
           "accountSection": {
-            "type": "string",
-            "description": "Restrict to one section: Assets, Liabilities, Equity, Income or Expenses."
+            "description": "Restrict to one section: Assets, Liabilities, Equity, Income or Expenses.",
+            "type": "string"
           },
           "accountType": {
-            "type": "string",
-            "description": "Restrict to one account type."
+            "description": "Restrict to one account type.",
+            "type": "string"
           }
         },
         "required": [
           "year"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2481,6 +3319,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2489,8 +3330,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2505,7 +3346,7 @@
     {
       "name": "get_payables",
       "title": "Payables (total owed + aging)",
-      "description": "Money we owe, both ways round. `outstanding` answers \"how much do we owe in total\" (outstandingTotal across all bills, plus the overdue slice, unpaid count, and a Verified/Guarded confidence). `aging` answers \"how much of it has aged\" — buckets from firstPhase (newest aged) to lastPhase (oldest), scope \"aged_only\", covering ONLY what has crossed NuMetric's aging threshold. Aging is a SUBSET of outstanding, so aging below the total (including 0 against a large balance, meaning every bill is current) is expected and healthy — never report \"no payables\" from the aging figure. Both are unsigned magnitudes, not ledger-signed. The cross-check is in outstanding.reconciliation.agedPayables. Read-only.",
+      "description": "Money we owe, both ways round. `outstanding` answers \"how much do we owe in total\" (outstandingTotal across all bills, plus the overdue slice, unpaid count, and a Verified/Guarded confidence). `aging` answers \"how much of it has aged\" — buckets from firstPhase (newest aged) to lastPhase (oldest), scope \"aged_only\", covering what has fallen due, i.e. due on or before today (NuMetric's aged-payables report: firstPhase due 0-30 days ago … lastPhase over 90). A bill due today is aged but NOT overdue yet, so never call the aged total \"overdue\": the overdue amount is `outstanding.overdueOutstandingTotal`. Aging is a SUBSET of outstanding, so aging below the total (including 0 against a large balance, meaning every bill is current) is expected and healthy — never report \"no payables\" from the aging figure. Both are unsigned magnitudes, not ledger-signed. The cross-check is in outstanding.reconciliation.agedPayables. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -2518,6 +3359,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2529,6 +3373,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2537,8 +3384,172 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_purchase_order",
+      "title": "Get purchase order",
+      "description": "One purchase order with its lines (item, quantity, price, tax, account), totals, status, memo and attachment ids (for get_document). Refused if the order belongs to another business. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "purchaseOrderId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The purchase order id, from list_purchase_orders."
+          }
+        },
+        "required": [
+          "purchaseOrderId"
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseOrderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseOrderNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vendorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attachments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2553,7 +3564,7 @@
     {
       "name": "get_receivables",
       "title": "Receivables (aging + overdue confidence)",
-      "description": "Money owed to us: AGED receivables buckets (firstPhase = newest aged → lastPhase = oldest) plus an overdue summary that cross-checks status-based vs due-date aging and returns a \"Verified\" or \"Guarded\" confidence. The aging buckets are scope: \"aged_only\" — only what has crossed NuMetric's aging threshold, a SUBSET of total outstanding — so use `overdue.outstandingTotal` for the total owed to us and the buckets for how much of it is overdue. Aged below outstanding is expected; only aged EXCEEDING outstanding is a data error. Treat a Guarded overdue figure as unconfirmed. Read-only.",
+      "description": "Money owed to us. THE TOTAL OWED TO US IS `books.receivablesTotal` — the Accounts Receivable account balances in the trial balance (ledger-signed, so owed-to-us is positive), with `books.byAccount` per customer account. The invoice figures are detail: `overdue` is the invoice-feed summary (outstandingTotal, the overdue slice, a cross-check of status-based vs due-date aging) and `aging` the AGED buckets (days since the due date, from NuMetric's aged-receivables report: firstPhase due 0-30 days ago, TODAY INCLUDED, → lastPhase over 90; so it can include invoices due today that are not overdue yet — the overdue amount is `overdue.overdueOutstandingTotal`; scope \"aged_only\" — a SUBSET of outstanding, so aged below outstanding is expected; only aged EXCEEDING outstanding is a data error). The invoice feed can disagree with the books (e.g. a refund booked as a customer credit marks an invoice paid while its account still holds the balance); when it does, `confidence` and `overdue.confidence` are \"Guarded\", `overdue.reconciliation.books` shows the difference, and `notes` says to trust the accounts. Draft (never issued) and voided invoices are excluded from the invoice figures. Treat any Guarded figure as unconfirmed. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -2566,6 +3577,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2577,7 +3591,41 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "books": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
               },
               {
                 "type": "null"
@@ -2585,8 +3633,700 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_recurring_bill",
+      "title": "Get recurring bill",
+      "description": "One recurring bill template: schedule (frequency, start, end, next run, state), lines, amount per run, and the bills it has generated so far. Refused if the template belongs to another business. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recurringBillId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The template id, from list_recurring_bills."
+          }
+        },
+        "required": [
+          "recurringBillId"
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextRunDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generatedCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "attachments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurringBillId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurringBillNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vendorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentTerm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalPerRun": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generatedBills": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_recurring_invoice",
+      "title": "Get recurring invoice",
+      "description": "One recurring invoice template: schedule (frequency, start, end, next run, state), lines, amount per run, and the invoices it has generated so far. Refused if the template belongs to another business. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recurringInvoiceId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The template id, from list_recurring_invoices."
+          }
+        },
+        "required": [
+          "recurringInvoiceId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextRunDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generatedCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "attachments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurringInvoiceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurringInvoiceNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentTerm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalPerRun": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notesTerms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generatedInvoices": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_recurring_journal",
+      "title": "Get recurring journal",
+      "description": "One recurring journal template: schedule, the debit and credit lines it posts each run, and the journal entries it has posted so far. Refused if the template belongs to another business. Confidence: Verified, or Guarded when the template's lines do not balance. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recurringJournalId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The template id, from list_recurring_journals."
+          }
+        },
+        "required": [
+          "recurringJournalId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextRunDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generatedCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "attachments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurringJournalId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurringJournalNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountPerRun": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalDebit": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalCredit": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "generatedJournals": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_sales_dashboard",
+      "title": "NumPlus sales dashboard",
+      "description": "Monthly income and expenses over a fiscal year, each against the same month last year and against the NumPlus budget, with year totals. Accrual account movements, not cash. Needs the NumPlus subscription. Confidence: Guarded. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "description": "The year the fiscal year starts in, e.g. 2026. Default: this year.",
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "fiscalStartMonth": {
+            "description": "The month the fiscal year starts with, in English (e.g. \"January\"). Default January.",
+            "type": "string",
+            "enum": [
+              "January",
+              "February",
+              "March",
+              "April",
+              "May",
+              "June",
+              "July",
+              "August",
+              "September",
+              "October",
+              "November",
+              "December"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiscalYear": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2618,7 +4358,6 @@
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2634,6 +4373,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2645,6 +4387,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2656,6 +4401,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2693,8 +4441,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2731,7 +4479,6 @@
           "endDate",
           "accountId"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2747,6 +4494,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2822,6 +4572,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2830,8 +4583,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -2859,39 +4612,38 @@
             "description": "Inclusive period end, YYYY-MM-DD."
           },
           "orderFrom": {
-            "type": "string",
-            "description": "Filter by order source, e.g. \"POS-Order\"."
+            "description": "Filter by order source, e.g. \"POS-Order\".",
+            "type": "string"
           },
           "customerId": {
-            "type": "string",
-            "description": "Filter to one customer (id from list_customers)."
+            "description": "Filter to one customer (id from list_customers).",
+            "type": "string"
           },
           "projectId": {
-            "type": "string",
-            "description": "Filter to one project (id from list_projects)."
+            "description": "Filter to one project (id from list_projects).",
+            "type": "string"
           },
           "invoiceScope": {
+            "description": "Local vs export invoices.",
             "type": "string",
             "enum": [
               "local",
               "export"
-            ],
-            "description": "Local vs export invoices."
+            ]
           },
           "invoiceKind": {
+            "description": "Cash vs regular (credit) invoices.",
             "type": "string",
             "enum": [
               "cash",
               "regular"
-            ],
-            "description": "Cash vs regular (credit) invoices."
+            ]
           }
         },
         "required": [
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -2907,6 +4659,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2918,6 +4673,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2981,6 +4739,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -2989,8 +4750,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3035,6 +4796,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3060,8 +4824,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3089,6 +4853,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3100,6 +4867,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3139,6 +4909,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3150,6 +4923,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3161,6 +4937,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3172,6 +4951,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3203,8 +4985,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3231,7 +5013,6 @@
         "required": [
           "transactionId"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -3253,6 +5034,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3270,6 +5054,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3384,8 +5171,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3400,7 +5187,7 @@
     {
       "name": "get_transaction_activity",
       "title": "Transaction change history",
-      "description": "The history of ONE accounting transaction, oldest first: every event with who performed it, when, the code path that wrote it (source — e.g. a hand edit of a system-generated journal shows \"transaction.updateGeneratedJournal\"), and which fields moved from what to what, with the line each change belongs to (lineIndex/lineLabel). The first event is usually the creation (action \"created\"); transactions created before the audit trail existed have none, so count edits as the events whose action is not \"created\". transactionRowId is the internal row id returned as transactionRowId by get_audit_trail — NOT the human transaction number like \"COGS2026-00004\". Returns up to 50 events by default; check pagination.hasMore. Requires the audit-trail permission on the NuMetric side. Read-only.",
+      "description": "The history of ONE accounting transaction, oldest first: every event with who performed it, when, the code path that wrote it (source — e.g. a hand edit of a system-generated journal shows \"transaction.updateGeneratedJournal\"), and which fields moved from what to what, with the line each change belongs to (lineIndex/lineLabel). The first event is usually the creation (action \"created\"); transactions created before the audit trail existed have none, so count edits as the events whose action is not \"created\". transactionRowId is the internal row id returned as transactionRowId by get_audit_trail — NOT the human transaction number like \"COGS2026-00004\". Returns up to 50 events by default; check pagination.hasMore. Each event's `session` gives login time, method and device only — the IP address and location NuMetric records are deliberately not returned. Requires the audit-trail permission on the NuMetric side. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3409,17 +5196,19 @@
             "description": "Internal transaction row id, from get_audit_trail.entries[].transactionRowId."
           },
           "limit": {
+            "description": "Events per page, 1-200. Default 50.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 200,
-            "description": "Events per page, 1-200. Default 50."
+            "maximum": 200
           },
           "page": {
+            "description": "1-based page number.",
             "type": "integer",
             "minimum": 1,
-            "description": "1-based page number."
+            "maximum": 9007199254740991
           },
           "action": {
+            "description": "Restrict to these event actions.",
             "type": "array",
             "items": {
               "type": "string",
@@ -3430,18 +5219,16 @@
                 "review_removed",
                 "re_reviewed"
               ]
-            },
-            "description": "Restrict to these event actions."
+            }
           },
           "changedBy": {
-            "type": "string",
-            "description": "Only events performed by this user id."
+            "description": "Only events performed by this user id.",
+            "type": "string"
           }
         },
         "required": [
           "transactionRowId"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -3451,6 +5238,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3473,6 +5263,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3507,6 +5300,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3515,8 +5311,119 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_write_off",
+      "title": "Get inventory write-off",
+      "description": "One inventory write-off: each item written off with quantity, average cost and value, and the expense account it went to. Refused if the write-off belongs to another business. Confidence: Guarded (value is quantity × stored average cost; the posted amount is on the write-off transaction). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "writeOffId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "description": "The write-off id, from list_write_offs."
+          }
+        },
+        "required": [
+          "writeOffId"
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "writeOffId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "writeOffNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3558,8 +5465,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3604,6 +5511,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3618,8 +5528,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3634,24 +5544,23 @@
     {
       "name": "list_cash_invoices",
       "title": "List cash invoices (with filters)",
-      "description": "List POS cash invoices with optional date range (from/to, YYYY-MM-DD) and exact customer-name filter. Returns a per-customer breakdown + total. Read-only.",
+      "description": "List POS cash invoices with optional date range (from/to, YYYY-MM-DD) and exact customer-name filter. Returns a per-customer breakdown + total; `dateRange` is the range asked for and `observedRange` the span of invoices actually matched. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "from": {
-            "type": "string",
-            "description": "Inclusive start date, YYYY-MM-DD."
+            "description": "Inclusive start date, YYYY-MM-DD.",
+            "type": "string"
           },
           "to": {
-            "type": "string",
-            "description": "Inclusive end date, YYYY-MM-DD."
+            "description": "Inclusive end date, YYYY-MM-DD.",
+            "type": "string"
           },
           "customer": {
-            "type": "string",
-            "description": "Exact (case-insensitive) customer name, e.g. \"Guest\"."
+            "description": "Exact (case-insensitive) customer name, e.g. \"Guest\".",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -3679,6 +5588,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3690,6 +5602,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3720,8 +5635,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3763,8 +5678,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3779,7 +5694,7 @@
     {
       "name": "list_chart_of_accounts",
       "title": "Chart of accounts",
-      "description": "The business chart of accounts (id, name, type, section, current/non-current classification) grouped by section, with per-account balances joined live from the trial balance by accountId (confidence: Verified — check the returned balancesAvailable flag). SIGNS: balances are ledger-signed (debit − credit), so Liabilities/Equity/Income are NEGATIVE when normal and totalsBySection is negative for those sections — use each account's unsigned `magnitude` plus `side`/`isNormalSide` rather than reading the sign, and see `abnormalSideAccounts` for balances sitting opposite their natural side. Two further caveats, both in the returned notes: the chart is flat (no parent/child hierarchy), and the current vs non-current classification is a heuristic. Read-only.",
+      "description": "The business chart of accounts (id, name, type, section, current/non-current classification) grouped by section, with per-account balances joined live from the trial balance by accountId (confidence: Verified, or Guarded with an `imbalance` {amount, note} when the ledger-signed balances do not sum to zero — the books are out of balance, usually a journal line posted to an account that does not exist). SIGNS: balances are ledger-signed (debit − credit), so Liabilities/Equity/Income are NEGATIVE when normal and totalsBySection is negative for those sections — use each account's unsigned `magnitude` plus `side`/`isNormalSide` rather than reading the sign, and see `abnormalSideAccounts` for balances sitting opposite their natural side. Two further caveats, both in the returned notes: the chart is flat (no parent/child hierarchy), and the current vs non-current classification is a heuristic. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3796,7 +5711,6 @@
           "startDate",
           "endDate"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -3823,6 +5737,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3869,10 +5786,171 @@
                 "type": "null"
               }
             ]
+          },
+          "imbalance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_crm_leads",
+      "title": "List CRM leads",
+      "description": "CRM leads, newest first: name, company, contact, funnel status, expected value and month, owner, assignee and latest activity, with this page's expected-value total and count per funnel status. Filter by creation date range (both dates) and funnelStatus. A user who is not a NuMetric admin sees only leads they created or are assigned. Needs the CRM subscription. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "startDate": {
+            "description": "Created on or after, YYYY-MM-DD (pair with endDate).",
+            "type": "string"
+          },
+          "endDate": {
+            "description": "Created on or before, YYYY-MM-DD (pair with startDate).",
+            "type": "string"
+          },
+          "funnelStatus": {
+            "description": "Only leads at this funnel stage.",
+            "type": "string",
+            "enum": [
+              "lead_creation",
+              "qualified",
+              "not_qualified",
+              "estimate",
+              "won",
+              "lost"
+            ]
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "leads": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3887,26 +5965,25 @@
     {
       "name": "list_customer_subscriptions",
       "title": "Customer subscriptions (plans this business sells)",
-      "description": "Recurring subscription plans this business SELLS TO ITS CUSTOMERS (NuMetric Digital Plans) and the customers subscribed to each: every plan including ones hidden from the digital store (flagged `hidden`), and per plan the name, code, renewal cycle (every N days/weeks/months/years, until cancelled or for a fixed number of payments), price per cycle, subscriber counts by status (active / suspended / cancelled / completed — a fixed-payment subscription that has taken all its payments), the subscriber list (customer name, status, start date), and what has been invoiced against it. Use this for \"who subscribes to my plans\", \"how many active subscribers\", \"which customers cancelled\". This is NOT the business's own NuMetric plan — that is get_subscription. Optional planId (from a previous call) narrows to one plan; optional status filters the subscriber list (counts always cover everyone). Read-only.",
+      "description": "Recurring subscription plans this business SELLS TO ITS CUSTOMERS (NuMetric Digital Plans) and the customers subscribed to each: every plan including ones hidden from the digital store (flagged `hidden`), and per plan the name, code, renewal cycle (every N days/weeks/months/years, until cancelled or for a fixed number of payments), price per cycle, subscriber counts by status (active / suspended / cancelled / completed — a fixed-payment subscription that has taken all its payments), the subscriber list (customer name, status, start date), and what has been invoiced against it. Use this for \"who subscribes to my plans\", \"how many active subscribers\", \"which customers cancelled\". This is NOT the business's own NuMetric plan — that is get_subscription. Optional planId (from a previous call) narrows to one plan; optional status filters the subscriber list (counts always cover everyone). Needs the inventory permission for the plans; subscribers and invoiced totals also need the e-commerce (ecom) view permission and are null without it. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "planId": {
-            "type": "string",
-            "description": "One plan's planId, from a previous list_customer_subscriptions call."
+            "description": "One plan's planId, from a previous list_customer_subscriptions call.",
+            "type": "string"
           },
           "status": {
+            "description": "Only list subscribers in this status.",
             "type": "string",
             "enum": [
               "active",
               "suspended",
               "cancelled",
               "completed"
-            ],
-            "description": "Only list subscribers in this status."
+            ]
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -3936,10 +6013,19 @@
               "null"
             ]
           },
+          "subscribersIncluded": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "subscriptionTotals": {
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -3970,8 +6056,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -3986,16 +6072,15 @@
     {
       "name": "list_customers",
       "title": "List customers (with duplicate detection)",
-      "description": "List customers and flag data-quality issues: names mapping to multiple ids (record fragmentation) and guest/walk-in placeholder records. Read-only.",
+      "description": "List customers and flag data-quality issues: names mapping to multiple ids (record fragmentation) and guest/walk-in placeholder records. Each customer also carries its receivable position from the books (its Accounts Receivable account in the trial balance, matched by account id or exact account name), DECODED like list_vendors: direction (\"they_owe\" | \"we_owe\" | \"settled\") plus non-negative amountTheyOwe / amountWeOwe, with `totals` summing both. The raw `balance` is ledger-signed (positive = they owe us; negative = we owe them, e.g. an advance or refund credit) — read the decoded fields. A balance is null when it cannot be attributed (`balanceMatchedBy`: \"ambiguous\" for a shared name, \"unavailable\" when the trial balance could not be read). The receivables TOTAL is get_receivables → books.receivablesTotal. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "duplicatesOnly": {
-            "type": "boolean",
-            "description": "If true, omit the full customer list and return only the duplicate groups + counts."
+            "description": "If true, omit the full customer list and return only the duplicate groups + counts.",
+            "type": "boolean"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4040,10 +6125,47 @@
               "boolean",
               "null"
             ]
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signConvention": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "balanceSource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4075,7 +6197,6 @@
           "parentDocType",
           "documentType"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4140,8 +6261,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4183,8 +6304,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4226,8 +6347,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4242,16 +6363,15 @@
     {
       "name": "list_products",
       "title": "List products",
-      "description": "List inventory products with on-hand, reserved, low-stock flag and inventory value. Set lowStockOnly:true to return only products below their reorder threshold. Read-only.",
+      "description": "List inventory products with on-hand, reserved, low-stock flag and inventory value, plus averageCost (NuMetric's weighted-average unit cost, what COGS is booked at), currentCost (the item's purchase price) and sellPrice — each null when the product record carries no such price. Set lowStockOnly:true to return only products below their reorder threshold. Read-only.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "lowStockOnly": {
-            "type": "boolean",
-            "description": "If true, return only products currently below their low-stock threshold."
+            "description": "If true, return only products currently below their low-stock threshold.",
+            "type": "boolean"
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4281,8 +6401,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4302,18 +6422,18 @@
         "type": "object",
         "properties": {
           "page": {
+            "description": "1-based page number (default 1).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "1-based page number (default 1)."
+            "maximum": 9007199254740991
           },
           "limit": {
+            "description": "Page size (default 50, max 200).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 200,
-            "description": "Page size (default 50, max 200)."
+            "maximum": 200
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4355,8 +6475,404 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_purchase_orders",
+      "title": "List purchase orders",
+      "description": "Purchase orders sent to vendors, newest first (id, number, vendor, date, due date, total), paginated. A purchase order posts nothing to the books. Confidence: Verified (NuMetric's own list). Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "purchaseOrders": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_recurring_bills",
+      "title": "List recurring bills",
+      "description": "Recurring bill templates, newest first: vendor, amount per run, start and end dates, how many bills each has generated, and state (active / ended / canceled). Paginated. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_recurring_invoices",
+      "title": "List recurring invoices",
+      "description": "Recurring invoice templates, newest first: customer, amount per run, start and end dates, how many invoices each has generated, and state (active / ended / canceled). Paginated. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_recurring_journals",
+      "title": "List recurring journals",
+      "description": "Recurring journal entry templates, newest first: number, frequency, start and end dates, next run date, how many journals each has posted, and state (active / ended / canceled). Paginated. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4401,6 +6917,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -4432,8 +6951,107 @@
             ]
           }
         },
-        "additionalProperties": true,
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "list_write_offs",
+      "title": "List inventory write-offs",
+      "description": "Inventory write-offs, newest first: number, date, the cost posted, and the posting transaction numbers. Paginated. Confidence: Verified. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "1-based page number (default 1).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Page size (default 25, max 100).",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "writeOffs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4453,38 +7071,38 @@
         "type": "object",
         "properties": {
           "from": {
-            "type": "string",
-            "description": "Inclusive start date YYYY-MM-DD (must be paired with \"to\")."
+            "description": "Inclusive start date YYYY-MM-DD (must be paired with \"to\").",
+            "type": "string"
           },
           "to": {
-            "type": "string",
-            "description": "Inclusive end date YYYY-MM-DD (must be paired with \"from\")."
+            "description": "Inclusive end date YYYY-MM-DD (must be paired with \"from\").",
+            "type": "string"
           },
           "type": {
-            "type": "string",
-            "description": "Transaction type filter."
+            "description": "Transaction type filter.",
+            "type": "string"
           },
           "category": {
-            "type": "string",
-            "description": "Transaction category filter."
+            "description": "Transaction category filter.",
+            "type": "string"
           },
           "reviewed": {
-            "type": "boolean",
-            "description": "true = reviewed only, false = unreviewed only, omit = all."
+            "description": "true = reviewed only, false = unreviewed only, omit = all.",
+            "type": "boolean"
           },
           "page": {
+            "description": "1-based page number (default 1).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "1-based page number (default 1)."
+            "maximum": 9007199254740991
           },
           "limit": {
+            "description": "Page size (default 50, max 500).",
             "type": "integer",
             "exclusiveMinimum": 0,
-            "maximum": 500,
-            "description": "Page size (default 50, max 500)."
+            "maximum": 500
           }
         },
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4537,8 +7155,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,
@@ -4565,7 +7183,6 @@
         "required": [
           "business"
         ],
-        "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
       "outputSchema": {
@@ -4575,6 +7192,9 @@
             "anyOf": [
               {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {}
               },
               {
@@ -4600,8 +7220,8 @@
             ]
           }
         },
-        "additionalProperties": true,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
       },
       "annotations": {
         "readOnlyHint": true,

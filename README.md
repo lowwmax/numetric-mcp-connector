@@ -91,7 +91,7 @@ you can switch anytime. Single-business accounts are selected automatically.
 ## Tools
 
 <details>
-<summary><b>Accounting spine</b> (8)</summary>
+<summary><b>Accounting spine</b> (10)</summary>
 
 | Tool | Returns |
 | --- | --- |
@@ -103,6 +103,8 @@ you can switch anytime. Single-business accounts are selected automatically.
 | `get_account_transactions_report` | Per-account transaction detail for a period |
 | `get_audit_trail` | Who created or changed each transaction and when, with filters for date, category, type, reviewed status, creator, editor, project, amount and free text. Requires the audit-trail permission on your NuMetric account |
 | `get_transaction_activity` | The change history of one transaction, oldest first — every event with who made it, when, how it was made (`source`, e.g. a hand edit of a system-generated journal), and which fields moved from what to what on which line. The creation is usually the first event |
+| `list_recurring_journals` | Recurring journal templates, paged |
+| `get_recurring_journal` | One recurring journal template: its lines and the journals it has posted |
 
 </details>
 
@@ -118,7 +120,7 @@ you can switch anytime. Single-business accounts are selected automatically.
 </details>
 
 <details>
-<summary><b>Sales, receivables & payables</b> (10)</summary>
+<summary><b>Sales, receivables & payables</b> (20)</summary>
 
 | Tool | Returns |
 | --- | --- |
@@ -127,9 +129,19 @@ you can switch anytime. Single-business accounts are selected automatically.
 | `list_estimates` | Quotes / estimates |
 | `get_invoice_status` | AR status of one invoice by id or number |
 | `get_receivables` | AR aging with overdue confidence |
+| `get_aged_receivables` | Per-customer overdue buckets (0-30 / 31-60 / 61-90 / 90+ days past due) with bucket totals |
+| `get_customer_statement` | A customer's statement of account: opening balance, every debit and credit with a running balance, closing balance |
+| `list_recurring_invoices` | Recurring invoice templates, paged |
+| `get_recurring_invoice` | One recurring invoice template: its schedule, lines and the invoices it has generated |
 | `list_bills` | Purchase bills |
 | `get_bill_status` | AP status of one bill |
 | `get_payables` | Total owed **plus** AP aging. `outstanding.outstandingTotal` is what you owe; `aging` covers only the aged subset |
+| `get_aged_payables` | Per-vendor overdue buckets (0-30 / 31-60 / 61-90 / 90+ days past due) with bucket totals |
+| `list_vendors` | Vendors with the payable balance decoded: a `direction` (we owe / they owe / settled) and a non-negative amount, so the sign is never guessed |
+| `list_purchase_orders` | Purchase orders, paged |
+| `get_purchase_order` | One purchase order: its lines, totals and attachments |
+| `list_recurring_bills` | Recurring bill templates, paged |
+| `get_recurring_bill` | One recurring bill template: its schedule, lines and the bills it has generated |
 | `list_customers` | Customers, with duplicate detection |
 | `list_customer_subscriptions` | Subscription plans you sell to your customers, including ones hidden from your digital store: each plan's price and renewal cycle, subscriber counts (active / suspended / cancelled / completed), who is subscribed, and what has been invoiced |
 
@@ -169,13 +181,15 @@ you can switch anytime. Single-business accounts are selected automatically.
 </details>
 
 <details>
-<summary><b>Inventory</b> (3)</summary>
+<summary><b>Inventory</b> (5)</summary>
 
 | Tool | Returns |
 | --- | --- |
 | `list_products` | Product list, including low-stock filtering |
 | `get_item_summary` | Per-item stock card / movement |
 | `get_source_quantity_report` | Quantity by source |
+| `list_write_offs` | Inventory write-offs, paged |
+| `get_write_off` | One write-off: its items, quantities and value |
 
 </details>
 
@@ -186,6 +200,27 @@ you can switch anytime. Single-business accounts are selected automatically.
 | --- | --- |
 | `get_asset_report` | Your fixed-asset register — name, type, GL account, cost and depreciation rate — reconciled against NuMetric's depreciation schedule. Depreciation totals are reported only when the two cover the same assets, and withheld (null, never zero) when they do not |
 | `get_asset_custody_report` | Asset custody by holder |
+
+</details>
+
+<details>
+<summary><b>Budgets & dashboards</b> (4)</summary>
+
+| Tool | Returns |
+| --- | --- |
+| `get_budget` | Budgets on file, and one year's budget per account and month |
+| `get_finance_dashboard` | Budget vs actual per income and expense account, month by month, with last year and the variance |
+| `get_sales_dashboard` | Monthly income and expenses against last year and against budget |
+| `get_cash_flow_dashboard` | NuMetric's monthly "cash flow" dashboard: income minus expenses on an accrual basis, **not** cash moved (for cash, use `get_financial_statement` cash flow or `get_cash_position`) |
+
+</details>
+
+<details>
+<summary><b>CRM</b> (1)</summary>
+
+| Tool | Returns |
+| --- | --- |
+| `list_crm_leads` | CRM leads with funnel status, expected value, owner and latest activity; filter by date and funnel status |
 
 </details>
 
