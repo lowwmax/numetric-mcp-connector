@@ -83,7 +83,7 @@ Point it at the Streamable-HTTP endpoint above. The server advertises OAuth 2.1 
 ## Requirements
 
 - A **NuMetric.work** account (any plan).
-- Your **region** (e.g. `JO`, `SA`, or Global).
+- Your **region** (e.g. `JO` or Global).
 - An MCP client that supports remote servers with OAuth.
 
 Access follows your existing NuMetric permissions — you only ever see the modules you already have
