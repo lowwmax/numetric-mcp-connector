@@ -10,7 +10,7 @@
 [![Auth](https://img.shields.io/badge/auth-OAuth%202.1%20%2B%20PKCE-green)](#authentication)
 [![Read-only](https://img.shields.io/badge/access-read--only-brightgreen)](#read-only-by-design)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
-[![Add to Replit](https://replit.com/badge?caption=Add%20to%20Replit)](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6Ik51TWV0cmljIiwiYmFzZVVybCI6Imh0dHBzOi8vbnVtZXRyaWMtbWNwLnZpcmlmaS54eXovbWNwIn0=)
+[![NuMetric: Add to Replit](assets/add-to-replit.svg)](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6Ik51TWV0cmljIiwiYmFzZVVybCI6Imh0dHBzOi8vbnVtZXRyaWMtbWNwLnZpcmlmaS54eXovbWNwIn0=)
 
 [Website](https://numetric.work) · [Documentation](https://help.numetric.work/en/articles/16012930-numetric-connector-for-claude) · [Privacy](https://help.numetric.work/en/articles/12888838-privacy-policy) · [Support](https://help.numetric.work)
 
